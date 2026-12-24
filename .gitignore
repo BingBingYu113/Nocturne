@@ -28,3 +28,4 @@ local.properties
 /outputs/
 *.p12
 pass.txt
+/build200/

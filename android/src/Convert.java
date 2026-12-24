@@ -13,8 +13,8 @@ import java.nio.*;
 
 public class Convert extends Activity {
  static final int DARK=0xff111a2b,PANEL=0xff213147,GOLD=0xffffce8e,WHITE=0xfff4f2ec,SOFT=0xffbbcadc;
- LinearLayout page;TextView file,status,run,save,pick;ProgressBar progress;RadioGroup levels,mode;
- TextView preview,add,retry;CheckBox share;EditText publicTitle,publicArtist;boolean sending,published;CheckBox isolate;File modelDir,temp;MediaPlayer player;String outputName;boolean added;
+ LinearLayout page;TextView file,status,run,save,pick;ProgressBar progress;
+ TextView preview,add,retry;CheckBox share;EditText publicTitle,publicArtist;boolean sending,published;File modelDir,temp;MediaPlayer player;String outputName;boolean added;
  void actions(boolean available){enable(preview,available);enable(add,available&&!added);enable(save,available);if(!available){share.setChecked(false);published=false;retry.setVisibility(View.GONE);}enable(share,available&&!sending&&!published);}
  TextView reference,change;int chosen=-1;boolean playingRef,ready;int[] cursor={0,0}; SeekBar scrub;
  final Handler ui=new Handler(Looper.getMainLooper());
@@ -81,14 +81,8 @@ public class Convert extends Activity {
   pick=button("选择 MP3 或其他音频",false,v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"),1));
   file=label("MP3、WAV、M4A、AAC、FLAC 等，取决于系统解码支持。最长 20 分钟。",14,SOFT,10);
   modelDir=new File(getFilesDir(),"spleeter-v1");
-  isolate=row(new CheckBox(this),-2,10);isolate.setTextColor(WHITE);isolate.setText("人声分离 · 抒情模式分别识别人声和伴奏");isolate.setChecked(getPreferences(0).getBoolean("separate",true));
-  isolate.setOnCheckedChangeListener((v,on)->getPreferences(0).edit().putBoolean("separate",on).apply());
-  label("已内置离线模型，首次使用会自动准备，约需 40 MB 额外空间。纯音乐请关闭，和弦模式直接分析原音频。",13,SOFT,6);
-  label("演奏方式",18,WHITE,16);mode=row(new RadioGroup(this),-2,4);mode.setOrientation(0);
-  for(int k=0;k<3;k++){RadioButton r=new RadioButton(this);r.setId(100+k);r.setText(new String[]{"主旋律","抒情","和弦"}[k]);r.setTextColor(WHITE);mode.addView(r,new LinearLayout.LayoutParams(0,-2,1));}mode.check(101);mode.setOnCheckedChangeListener((g,id)->isolate.setEnabled(id!=102));
-  label("抒情保留旋律和少量原曲低音，最多两键同弹。主旋律只弹单音，和弦保留多音。",14,SOFT,6);
-  label("识别灵敏度",18,WHITE,22);levels=row(new RadioGroup(this),-2,6);levels.setOrientation(0);
-  int j=0;for(String s:new String[]{"精简","均衡","灵敏"}){RadioButton r=new RadioButton(this);r.setId(++j);r.setText(s);r.setTextColor(WHITE);levels.addView(r,new LinearLayout.LayoutParams(0,-2,1));}levels.check(2);
+  label("自动识别演唱和器乐段落。演唱时突出人声旋律，辅以少量低音。前奏、间奏和尾奏以乐器旋律为主，重音处最多两键同弹。",14,SOFT,14);
+  label("首次转换会在本机准备离线模型，约需 40 MB 额外空间。",13,SOFT,6);
   run=button("开始转换",true,v->{if(worker!=null){worker.interrupt();status.setText("正在取消…");}else convert();});
   progress=row(new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal),10,16);progress.setMax(100);
   status=label("等待选择文件",14,GOLD,8);
@@ -129,8 +123,8 @@ public class Convert extends Activity {
 
   enable(run,false);actions(false);
   label("加入曲库后，在游戏悬浮窗的「本地」页选择歌曲即可播放。",14,SOFT,16);
-  label("建议选用清晰的钢琴独奏。人声、鼓点或复杂混音可能产生错音。转换时请保持此页面打开。",13,SOFT,14);
-  label("离线模型   Basic Pitch   /   Spleeter   /   ONNX Runtime",12,SOFT,18);
+  label("转换期间请保持页面打开。复杂混音可能出现错音，建议保存前先试听。",13,SOFT,14);
+  label("离线转谱 2.0 · 双向 LSTM 旋律与伴奏筛选",12,SOFT,18);
  }
  protected void onActivityResult(int req,int result,Intent intent){
   super.onActivityResult(req,result,intent);if(result!=RESULT_OK||intent==null||intent.getData()==null)return;
@@ -155,42 +149,41 @@ public class Convert extends Activity {
  }
  void convert(){
   stopPreview();cursor[0]=0;actions(false);added=false;
-  final int style=mode.getCheckedRadioButtonId()-100;
-  final boolean single=style!=2,separate=single&&isolate.isChecked();
-  isolate.setEnabled(false);
   publicTitle.setText("");publicArtist.setText("");
-  outputName=(new String[]{"主旋律","抒情","和弦"})[style]+" - "+name;
-  for(int i=0;i<3;i++)enable(mode.getChildAt(i),false);
-  final float threshold=new float[]{.60f,.43f,.3f}[levels.getCheckedRadioButtonId()-1];
-  enable(save,false);enable(pick,false);for(int i=0;i<3;i++)enable(levels.getChildAt(i),false);
+  outputName=name;
+  final float threshold=.43f;
+  enable(save,false);enable(pick,false);
   run.setText("取消转换");progress.setProgress(0);status.setText("正在加载离线模型…");page.setKeepScreenOn(true);midi=null;
   worker=new Thread(()->{
    try(InputStream in=getAssets().open("model.onnx")){
     ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
     try(Score s=new Score(bytes.toByteArray(),threshold)){
-     if(single)s.lead=new Melody(getAssets().open("lead.dat"));
-     s.light=style==1;
-     if(separate){
+     s.lead=new Melody(getAssets().open("lead.dat"));
+     s.light=true;
       if(!Models.installed(modelDir)){
        runOnUiThread(()->status.setText("首次使用，正在准备内置人声模型…"));
        Models.install(getAssets().open("stems.zip"),modelDir);
-       runOnUiThread(()->status.setText("正在分离人声并识别音符…"));
+       runOnUiThread(()->status.setText("正在分离人声、识别旋律和伴奏…"));
       }
-      try(Score bed=s.light?new Score(bytes.toByteArray(),threshold):null;Stem sep=new Stem(modelDir,s,bed)){
-       if(bed!=null)bed.lead=s.lead;
-       decode(s,sep);sep.finish();s.flush();if(s.notes.isEmpty())throw new IOException("没有检测到清晰人声，关闭人声分离后重试");
+      try(Score bed=new Score(bytes.toByteArray(),threshold);Stem sep=new Stem(modelDir,s,bed)){
+       bed.lead=s.lead;
+       decode(s,sep);sep.finish();
       }
-     }else decode(s,null);
+     runOnUiThread(()->status.setText("正在筛选主旋律和低音…"));
+     try(Phrase phrase=new Phrase(getAssets().open("phrase.onnx"))){
+      phrase.apply(s.notes);
+      if(s.backing!=null)phrase.apply(s.backing);
+     }
      byte[] result=s.finish();if(Thread.interrupted())throw new InterruptedException();
      finishJob(result,outputName+" · "+s.notes.size()+" 个音符，可试听后保存");
     }
    }catch(InterruptedException e){finishJob(null,"已取消");}
-   catch(OutOfMemoryError oom){finishJob(null,"内存不足，请关闭人声分离后重试");}
+   catch(OutOfMemoryError oom){finishJob(null,"内存不足，请缩短音频后重试");}
    catch(Exception|LinkageError e){finishJob(null,"转换失败 · "+(e.getMessage()==null?"请换用 MP3 或 WAV 音频":e.getMessage()));}
   });worker.start();
  }
  void finishJob(byte[] result,String msg){
-  runOnUiThread(()->{if(closed)return;worker=null;isolate.setEnabled(mode.getCheckedRadioButtonId()!=102);for(int i=0;i<3;i++)enable(mode.getChildAt(i),true);page.setKeepScreenOn(false);enable(pick,true);run.setText("重新转换");for(int i=0;i<3;i++)enable(levels.getChildAt(i),true);
+  runOnUiThread(()->{if(closed)return;worker=null;page.setKeepScreenOn(false);enable(pick,true);run.setText("重新转换");
    midi=result;actions(midi!=null);progress.setProgress(midi==null?0:100);status.setText(msg);});
  }
  void decode(Score score,Stem stem)throws Exception{
@@ -236,7 +229,7 @@ public class Convert extends Activity {
  void publish(){
   if(midi==null||sending||published)return;
   final byte[] score=midi;
-  final String style=outputName.split(" - ",2)[0],title=publicTitle.getText().toString().trim();
+  final String style="抒情",title=publicTitle.getText().toString().trim();
   String author=publicArtist.getText().toString().trim();
   final String artist=author.isEmpty()?"佚名":author;
   share.setChecked(false);retry.setVisibility(View.GONE);

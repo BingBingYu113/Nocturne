@@ -41,16 +41,18 @@ final class Melody {
   return p/feature.length;
  }
  void reduce(ArrayList<int[]> rows,float threshold)throws IOException{
+  boolean contextual=!rows.isEmpty()&&rows.get(0).length>=6;
   int size=rows.size(),gap=threshold>.5?14:threshold<.4?7:10;
   int[] parent=new int[size];double[] best=new double[size];
   int old=-1,winner=-1;double max=-Double.MAX_VALUE;
   for(int i=0;i<size;i++){
    int[] a=rows.get(i);int[] f=features(rows,i);
    double p=predict(f);
-   double weight=2.8*(p-(threshold>.5?.57:threshold<.4?.31:.45))+.005*(a[3]-81);
+   if(a.length>=6)p=.78*a[4]/1000.+.22*p;
+   double weight=2.8*(p-(threshold>.5?.57:threshold<.4?.31:(a.length>=6?.61:.68)))+.005*(a[3]-81);
    weight+=Math.min(.18,(f[1]-10)*.014);
    if(f[2]==0&&f[3]>0)weight+=.28;
-   if(f[2]==0&&f[3]==0&&f[11]==0&&f[12]==0&&a[3]>=74)weight=Math.max(weight,.22);
+   if(f[2]==0&&f[3]==0&&f[11]==0&&f[12]==0&&a[3]>=74)weight=Math.max(weight,-.18);
    if(f[2]>0)weight-=.07;
    if(f[11]>0)weight-=.28;
    if(a[2]<49&&f[9]>12)weight-=.48;
@@ -69,10 +71,66 @@ final class Melody {
    best[i]=weight+prev;parent[i]=from;
   }
   for(int i=old+1;i<size;i++)if(best[i]>max){winner=i;max=best[i];}
-  if(winner<0||max<=0)throw new IOException("主旋律不清晰，请试试灵敏模式");
+  if(winner<0||max<=0){
+   // An isolated vocal line can be quieter than the mixed-track classifier expects.
+   ArrayList<int[]> solo=new ArrayList<>();
+   for(int[] a:rows){
+    if(a[1]-a[0]<13||a[3]<48)continue;
+    if(!solo.isEmpty()){
+     int[] prev=solo.get(solo.size()-1);
+     if(a[0]-prev[0]<18)continue;
+     prev[1]=Math.min(prev[1],a[0]-1);
+    }
+    solo.add(new int[]{a[0],a[1],Score.fold(a[2]),a[3]});
+   }
+   if(solo.size()<3)throw new IOException("主旋律不清晰");
+   rows.clear();rows.addAll(solo);return;
+  }
   ArrayList<int[]> seq=new ArrayList<>();
   for(int i=winner;i>=0;i=parent[i])seq.add(rows.get(i));
   Collections.reverse(seq);
+  // Merge rapid re-triggers and reject short weak pitch flickers in a held note.
+  ArrayList<int[]> clean=new ArrayList<>();
+  for(int i=0;i<seq.size();i++){
+   int[] a=seq.get(i);
+   if(!clean.isEmpty()){
+    int[] p=clean.get(clean.size()-1);
+    if(a[2]==p[2]&&a[0]-p[0]<17&&a[0]-p[1]<=4){
+     p[1]=Math.max(p[1],a[1]);continue;
+    }
+    if(i+1<seq.size()){
+     int[] n=seq.get(i+1);
+     if(p[2]==n[2]&&Math.abs(a[2]-p[2])<=2&&n[0]-a[0]<=14
+        &&a[3]<Math.min(p[3],n[3])&&a[0]-p[1]<=4)continue;
+    }
+   }
+   clean.add(a.clone());
+  }
+  seq=clean;
+  // Choose the octave per note. Preserve in-range pitches and penalize broken intervals.
+  if(contextual){
+   int count=seq.size();int[][] via=new int[count][3];double[] prev=new double[3];
+   for(int i=0;i<count;i++){
+    int[] a=seq.get(i);double[] cost=new double[3];
+    for(int k=0;k<3;k++){
+     int pitch=48+a[2]%12+12*k;
+     double lowest=i==0?0:Double.POSITIVE_INFINITY;
+     if(i>0){
+      int[] b=seq.get(i-1);
+      for(int j=0;j<3;j++){
+       int jump=pitch-(48+b[2]%12+12*j);
+       double edge=Math.min(14,Math.abs(jump-(a[2]-b[2])))+.6*Math.max(0,Math.abs(jump)-7);
+       double value=prev[j]+(a[0]-b[1]>65?0:edge);
+       if(value<lowest){lowest=value;via[i][k]=j;}
+      }
+     }
+     cost[k]=lowest+.95*Math.abs(pitch-a[2]);
+    }
+    prev=cost;
+   }
+   int k=0;for(int j=1;j<3;j++)if(prev[j]<prev[k])k=j;
+   for(int i=count-1;i>=0;i--){int[] a=seq.get(i);a[2]=48+a[2]%12+12*k;k=via[i][k];}
+  }
   int shift=0,min=Integer.MAX_VALUE;
   for(int s:new int[]{0,-12,12,-24,24,-36,36}){
    int loss=0;

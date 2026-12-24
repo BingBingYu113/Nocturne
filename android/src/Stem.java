@@ -11,6 +11,9 @@ final class Stem implements AutoCloseable {
  final OrtEnvironment env=OrtEnvironment.getEnvironment();
  final OrtSession voice,other;
  final Score lead,bed;
+ float gate;
+ // Energy per eight analysis frames, used to reject faint instrumental bleed.
+ final double[] voicePower=new double[13000],bedPower=new double[13000];
  int used=LEFT+N/2,seen,emitted;
  Stem(File dir,Score s,Score backing)throws Exception{
   lead=s;bed=backing;
@@ -27,7 +30,10 @@ final class Stem implements AutoCloseable {
  }
  void finish()throws Exception{
   while(emitted<seen){Arrays.fill(pcm,used,pcm.length,0);block();}
-  if(bed!=null){bed.flush();lead.backing=bed.notes;}
+  if(bed!=null){
+   bed.flush();lead.flush();lead.backing=bed.notes;
+   if(!bed.notes.isEmpty())lead.notes.removeIf(n->!Arrangement.vocal(n,voicePower,bedPower));
+  }
  }
  void fft(boolean inv){
   for(int i=1,j=0;i<N;i++){
@@ -64,7 +70,19 @@ final class Stem implements AutoCloseable {
    for(int j=Math.max(0,-offset);j<Math.min(N,STEP-offset);j++)sum[j+offset]+=rx[j]*win[j]/(N*1.5f);
   }
   int out=Math.min(STEP,seen-emitted);
-  for(int j=0;j<out;j++){lead.sample(sum[j]);if(bed!=null)bed.sample(pcm[LEFT+N/2+j]-sum[j]);}
+  for(int j=0;j<out;j++){
+   float rest=pcm[LEFT+N/2+j]-sum[j];
+   int bin=(emitted+j)/2048;
+   voicePower[bin]+=sum[j]*sum[j];bedPower[bin]+=rest*rest;
+  }
+  for(int j=0;j<out;j++){
+   int bin=(emitted+j)/2048;
+   float original=pcm[LEFT+N/2+j];
+   boolean singing=voicePower[bin]>0.00002&&voicePower[bin]>.012*bedPower[bin];
+   gate+=.01f*((singing?1f:0f)-gate);
+   lead.sample(gate*sum[j]);
+   if(bed!=null)bed.sample(original-gate*sum[j]);
+  }
   emitted+=out;used=pcm.length-STEP;System.arraycopy(pcm,STEP,pcm,0,used);
  }
  public void close()throws OrtException{try{voice.close();}finally{other.close();}}

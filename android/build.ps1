@@ -5,9 +5,9 @@ $jdk=(Resolve-Path $env:NOCTURNE_SDK/jdk*/bin).Path
 $bt=(Resolve-Path $env:NOCTURNE_SDK/android-15).Path
 $api=(Resolve-Path $env:NOCTURNE_SDK/android-35/android.jar).Path
 New-Item -ItemType Directory -Force ../outputs | Out-Null
-$dest=(Resolve-Path ../outputs).Path+"\Nocturne-1.9.4.apk"
+$dest=(Resolve-Path ../outputs).Path+"\Nocturne-2.0.0.apk"
 function Check-Result { if($LASTEXITCODE -ne 0){throw "Build failed: $LASTEXITCODE"} }
-New-Item -ItemType Directory -Force ../build194/classes | Out-Null
+New-Item -ItemType Directory -Force ../build200/classes | Out-Null
 $endpoint=$env:NOCTURNE_COMMUNITY_URL
 if($endpoint -and $endpoint -cnotmatch '^https://[a-zA-Z0-9.-]+(/[a-zA-Z0-9/_-]*)?$'){throw 'NOCTURNE_COMMUNITY_URL must be an HTTPS URL'}
 @"
@@ -15,20 +15,24 @@ package studio.keys.nocturne;
 final class BuildConfig {
     static final String COMMUNITY_URL = "$endpoint";
 }
-"@ | Set-Content ../build194/BuildConfig.java -Encoding ascii
+"@ | Set-Content ../build200/BuildConfig.java -Encoding ascii
 if(!$env:BOOK_READY){
  & "$jdk/javac.exe" --release 8 -encoding utf-8 -d ../book-test src/Music.java src/Book.java Pack.java
  Check-Result
  & "$jdk/java.exe" -cp ../book-test studio.keys.nocturne.Pack ../book-assets
  Check-Result
 }
-& "$bt/aapt2.exe" compile --dir res -o ../build194/resources.zip
+# Always replace the two learned filters, including when reusing an older song pack.
+foreach($name in 'lead.dat','phrase.onnx','POP909-LICENSE.txt'){
+ Copy-Item -LiteralPath "models/$name" -Destination "../book-assets/$name" -Force
+}
+& "$bt/aapt2.exe" compile --dir res -o ../build200/resources.zip
 Check-Result
-& "$bt/aapt2.exe" link -0 zip -0 keepraw -A ../book-assets -I $api --manifest AndroidManifest.xml -o ../build194/base.apk ../build194/resources.zip
+& "$bt/aapt2.exe" link -0 zip -0 keepraw -A ../book-assets -I $api --manifest AndroidManifest.xml -o ../build200/base.apk ../build200/resources.zip
 Check-Result
-& "$jdk/javac.exe" -encoding UTF-8 --release 8 -classpath "$api;../ort/classes.jar" -d ../build194/classes ../build194/BuildConfig.java src/Convert.java src/Lists.java src/Stem.java src/Models.java src/Arrangement.java src/Score.java src/Melody.java src/GameChannel.java src/Home.java src/Player.java src/Search.java src/Finder.java src/Preview.java src/Music.java src/Library.java src/Book.java
+& "$jdk/javac.exe" -encoding UTF-8 --release 8 -classpath "$api;../ort/classes.jar" -d ../build200/classes ../build200/BuildConfig.java src/Convert.java src/Lists.java src/Stem.java src/Models.java src/Phrase.java src/Arrangement.java src/Score.java src/Melody.java src/GameChannel.java src/Home.java src/Player.java src/Search.java src/Finder.java src/Preview.java src/Music.java src/Library.java src/Book.java
 Check-Result
-Set-Location ../build194
+Set-Location ../build200
 & "$jdk/jar.exe" cf app.jar -C classes .
 Check-Result
 & "$jdk/java.exe" -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --lib $api --min-api 26 --output . app.jar ../ort/classes.jar
