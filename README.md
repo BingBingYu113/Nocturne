@@ -4,11 +4,18 @@
 
 目前仓库收录社区曲库 1.9.2 的 uni-app 工程、支付宝云函数和数据库结构。安卓客户端 1.9.3 只有本地安装包，无法从本仓库构建 APK。
 
+## 第五人格渠道服识别
+
+已整理官服及主流渠道服包名清单和首页版本选择、横屏识别悬浮窗的功能规格，见 [渠道服识别方案](docs/game-channel-selection.md) 和 [包名目录](config/identityv-packages.json)。
+
+注意，仓库当前没有安卓客户端源码，因此该目录和规格可供客户端接入，尚未改变现有 APK 的行为，也不能据此构建新版客户端。
+
 ## 本地测试
 
 使用 Node.js 18 或更新版本，在仓库根目录执行以下命令。
 
 ```powershell
+node scripts/test-identityv-packages.js
 Set-Location community
 node test.js
 ```

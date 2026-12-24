@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "game": "第五人格",
+  "packages": [
+    {
+      "id": "official",
+      "label": "网易官服",
+      "packageName": "com.netease.dwrg"
+    },
+    {
+      "id": "huawei",
+      "label": "华为渠道服",
+      "packageName": "com.netease.dwrg.huawei"
+    },
+    {
+      "id": "oppo",
+      "label": "OPPO 渠道服",
+      "packageName": "com.netease.dwrg.nearme.gamecenter"
+    },
+    {
+      "id": "vivo",
+      "label": "vivo 渠道服",
+      "packageName": "com.netease.dwrg.vivo"
+    },
+    {
+      "id": "xiaomi",
+      "label": "小米渠道服",
+      "packageName": "com.netease.dwrg.mi"
+    },
+    {
+      "id": "bilibili",
+      "label": "B 站渠道服",
+      "packageName": "com.netease.dwrg.bili"
+    },
+    {
+      "id": "tencent_app_store",
+      "label": "应用宝渠道服",
+      "packageName": "com.tencent.tmgp.dwrg"
+    },
+    {
+      "id": "meizu",
+      "label": "魅族渠道服",
+      "packageName": "com.netease.dwrg.mz"
+    }
+  ]
+}
