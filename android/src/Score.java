@@ -71,14 +71,25 @@ final class Score implements AutoCloseable {
  }
  byte[] finish()throws Exception{
   flush();
-  if(notes.isEmpty())throw new IOException("未识别到清晰音符，试试灵敏模式或钢琴独奏片段");
-  if(notes.size()>95000)throw new IOException("音符过多，请缩短音频");
+  boolean adaptive=light&&backing!=null&&!backing.isEmpty();
+  if(notes.isEmpty()&&!adaptive)throw new IOException("未识别到清晰音符，请换用更清晰的音频");
+  if(notes.size()>95000||(adaptive&&backing.size()>95000))throw new IOException("音符过多，请缩短音频");
   List<int[]> ev=new ArrayList<>();
   notes.sort(Comparator.comparingInt(a->a[0]));
   rawCount=notes.size();
   if(lead!=null){
    boolean separated=backing!=null;if(light&&!separated){backing=new ArrayList<>();for(int[] n:notes)backing.add(n.clone());}
-   lead.reduce(notes,threshold);if(light)Arrangement.light(notes,backing,separated);
+   if(adaptive){
+    if(!notes.isEmpty()){
+     try{lead.reduce(notes,threshold);}
+     catch(IOException unclear){notes.clear();}
+    }
+    Arrangement.sections(notes,backing);
+    if(notes.isEmpty())throw new IOException("没有清晰旋律或伴奏，请换用更清晰的音频");
+   }else{
+    lead.reduce(notes,threshold);
+    if(light)Arrangement.light(notes,backing,separated);
+   }
   }
   else if(threshold>=.4f){
    for(int i=notes.size()-1;i>=0;i--){

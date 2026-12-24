@@ -1,2 +1,4 @@
 * text=auto
 *.mid binary
+*.onnx binary
+*.dat binary
