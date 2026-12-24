@@ -2,7 +2,7 @@
 
 夜奏琴谱是一款集 AI 音频转谱、自动演奏及社区曲库于一体的安卓应用。
 
-仓库收录 Android 客户端 1.9.3 和社区曲库 1.9.2。客户端源码与构建步骤见 [Android 开发说明](android/README.md)。社区后端位于 community 目录。
+仓库收录 Android 客户端 1.9.4 和社区曲库 1.9.2。客户端源码与构建步骤见 [Android 开发说明](android/README.md)。社区后端位于 community 目录。
 
 ## 本地测试
 

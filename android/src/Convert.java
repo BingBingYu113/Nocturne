@@ -81,7 +81,7 @@ public class Convert extends Activity {
   pick=button("选择 MP3 或其他音频",false,v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"),1));
   file=label("MP3、WAV、M4A、AAC、FLAC 等，取决于系统解码支持。最长 20 分钟。",14,SOFT,10);
   modelDir=new File(getFilesDir(),"spleeter-v1");
-  isolate=row(new CheckBox(this),-2,10);isolate.setTextColor(WHITE);isolate.setText("人声分离 · 原唱歌曲推荐");isolate.setChecked(getPreferences(0).getBoolean("separate",false));
+  isolate=row(new CheckBox(this),-2,10);isolate.setTextColor(WHITE);isolate.setText("人声分离 · 抒情模式分别识别人声和伴奏");isolate.setChecked(getPreferences(0).getBoolean("separate",true));
   isolate.setOnCheckedChangeListener((v,on)->getPreferences(0).edit().putBoolean("separate",on).apply());
   label("已内置离线模型，首次使用会自动准备，约需 40 MB 额外空间。纯音乐请关闭，和弦模式直接分析原音频。",13,SOFT,6);
   label("演奏方式",18,WHITE,16);mode=row(new RadioGroup(this),-2,4);mode.setOrientation(0);
@@ -174,7 +174,7 @@ public class Convert extends Activity {
       if(!Models.installed(modelDir)){
        runOnUiThread(()->status.setText("首次使用，正在准备内置人声模型…"));
        Models.install(getAssets().open("stems.zip"),modelDir);
-       runOnUiThread(()->status.setText("正在分离人声…"));
+       runOnUiThread(()->status.setText("正在分离人声并识别音符…"));
       }
       try(Score bed=s.light?new Score(bytes.toByteArray(),threshold):null;Stem sep=new Stem(modelDir,s,bed)){
        if(bed!=null)bed.lead=s.lead;
