@@ -4,6 +4,7 @@ const catalog = require('../config/identityv-packages.json')
 assert.equal(catalog.game, '第五人格')
 assert.equal(catalog.packages.length, 8)
 
+const source = require('node:fs').readFileSync(require.resolve('../android/src/GameChannel.java'), 'utf8')
 const ids = new Set()
 const packageNames = new Set()
 for (const entry of catalog.packages) {
@@ -12,6 +13,7 @@ for (const entry of catalog.packages) {
   assert.match(entry.packageName, /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/)
   assert.ok(!ids.has(entry.id), `duplicate id: ${entry.id}`)
   assert.ok(!packageNames.has(entry.packageName), `duplicate package: ${entry.packageName}`)
+  assert.ok(source.includes(entry.id.toUpperCase() + '("' + entry.packageName + '","' + entry.label + '")'), entry.id)
   ids.add(entry.id)
   packageNames.add(entry.packageName)
 }

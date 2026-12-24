@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.keys.nocturne" android:versionCode="15" android:versionName="1.9.4">
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+<application android:extractNativeLibs="true" android:usesCleartextTraffic="false" android:label="夜奏琴谱" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+<activity android:name=".Home" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<activity android:name=".Convert" android:label="音频转谱" android:exported="false" android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize"/>
+<service android:name=".Player" android:label="夜奏琴谱" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+<intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+<meta-data android:name="android.accessibilityservice" android:resource="@xml/service"/></service>
+</application></manifest>

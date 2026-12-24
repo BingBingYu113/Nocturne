@@ -2,13 +2,11 @@
 
 夜奏琴谱是一款集 AI 音频转谱、自动演奏及社区曲库于一体的安卓应用。
 
-目前仓库收录社区曲库 1.9.2 的 uni-app 工程、支付宝云函数和数据库结构。安卓客户端 1.9.3 只有本地安装包，无法从本仓库构建 APK。
+仓库收录 Android 客户端 1.9.4 和社区曲库 1.9.2。客户端源码与构建步骤见 [Android 开发说明](android/README.md)。社区后端位于 community 目录。
 
 ## 第五人格渠道服识别
 
-已整理官服及主流渠道服包名清单和首页版本选择、横屏识别悬浮窗的功能规格，见 [渠道服识别方案](docs/game-channel-selection.md) 和 [包名目录](config/identityv-packages.json)。
-
-注意，仓库当前没有安卓客户端源码，因此该目录和规格可供客户端接入，尚未改变现有 APK 的行为，也不能据此构建新版客户端。
+首页可选择第五人格版本，横屏悬浮窗显示实际渠道。详见[渠道服识别说明](docs/game-channel-selection.md)和[包名目录](config/identityv-packages.json)。
 
 ## 本地测试
 
