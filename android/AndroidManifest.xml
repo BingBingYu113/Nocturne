@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.keys.nocturne" android:versionCode="14" android:versionName="1.9.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.keys.nocturne" android:versionCode="15" android:versionName="1.9.4">
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <application android:extractNativeLibs="true" android:usesCleartextTraffic="false" android:label="夜奏琴谱" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">

@@ -77,8 +77,8 @@ final class Score implements AutoCloseable {
   notes.sort(Comparator.comparingInt(a->a[0]));
   rawCount=notes.size();
   if(lead!=null){
-   if(light&&backing==null){backing=new ArrayList<>();for(int[] n:notes)backing.add(n.clone());}
-   lead.reduce(notes,threshold);if(light)Arrangement.light(notes,backing);
+   boolean separated=backing!=null;if(light&&!separated){backing=new ArrayList<>();for(int[] n:notes)backing.add(n.clone());}
+   lead.reduce(notes,threshold);if(light)Arrangement.light(notes,backing,separated);
   }
   else if(threshold>=.4f){
    for(int i=notes.size()-1;i>=0;i--){
@@ -90,7 +90,7 @@ final class Score implements AutoCloseable {
    }
   }int anchor=-10;
   for(int[] n:notes){
-   if(n[0]-anchor>3)anchor=n[0];
+   if(light||n[0]-anchor>3)anchor=n[0];
    ev.add(new int[]{anchor,144,n[2],n[3]});ev.add(new int[]{n[1],128,n[2],0});
   }
   ev.sort((a,b)->a[0]!=b[0]?a[0]-b[0]:a[1]-b[1]);
