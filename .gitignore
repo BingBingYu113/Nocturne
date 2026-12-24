@@ -17,3 +17,13 @@ build/
 local.properties
 /community/README.txt
 /community/manifest.json
+
+/android/assets/
+/sdk/
+/ort/
+/book-assets/
+/book-test/
+/build193/
+/outputs/
+*.p12
+pass.txt
